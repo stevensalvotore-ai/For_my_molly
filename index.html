@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Rayn Holy Marie (Molly)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #ffdde1 0%, #f9c9d4 100%);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 3D Canvas - Gentle romantic hearts background */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* ========== MUSIC CONTROL BUTTON ========== */
+        /* 👇 This is the floating music controller - visible on all devices */
+        .music-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255,240,245,0.9);
+            backdrop-filter: blur(12px);
+            border: none;
+            border-radius: 50%;
+            width: 55px;
+            height: 55px;
+            font-size: 26px;
+            cursor: pointer;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+            color: #b13e5c;
+        }
+        .music-control:hover {
+            transform: scale(1.08);
+            background: white;
+        }
+        @media (max-width: 550px) {
+            .music-control { width: 48px; height: 48px; font-size: 22px; bottom: 15px; right: 15px; }
+        }
+
+        /* Game Stage - fully responsive */
+        #game-stage {
+            position: relative;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            transition: opacity 0.8s ease;
+        }
+        #game-stage.hidden {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+        }
+
+        .instructions {
+            background: rgba(255, 245, 245, 0.85);
+            backdrop-filter: blur(16px);
+            border-radius: 60px;
+            padding: 1.5rem 1.8rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            width: 90%;
+            max-width: 550px;
+            border: 1px solid rgba(255,210,210,0.6);
+            box-shadow: 0 20px 35px rgba(0,0,0,0.08);
+        }
+        .instructions h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: clamp(2rem, 7vw, 2.8rem);
+            color: #9e2a3e;
+        }
+        .instructions p {
+            font-size: clamp(0.9rem, 4vw, 1.1rem);
+            color: #5d2a36;
+            margin-top: 8px;
+        }
+        .score-board {
+            margin-top: 15px;
+            font-size: clamp(1.1rem, 5vw, 1.4rem);
+            font-weight: 600;
+            background: #ffced9;
+            display: inline-block;
+            padding: 6px 24px;
+            border-radius: 50px;
+            color: #a13048;
+        }
+
+        /* Romantic Grid - fully responsive (mobile first) */
+        .hiding-spots-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 115px));
+            gap: 1rem;
+            justify-content: center;
+            width: 100%;
+            max-width: 750px;
+            padding: 0.8rem;
+        }
+        @media (max-width: 550px) {
+            .hiding-spots-container {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.9rem;
+            }
+        }
+        @media (min-width: 700px) {
+            .hiding-spots-container {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+        .hiding-spot {
+            background: rgba(255,245,240,0.9);
+            backdrop-filter: blur(6px);
+            border-radius: 35px;
+            padding: 0.9rem 0.3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            border: 2px solid rgba(255,180,180,0.7);
+            box-shadow: 0 8px 18px rgba(0,0,0,0.05);
+        }
+        .hiding-spot:active {
+            transform: scale(0.97);
+        }
+        .hiding-spot .emoji-big {
+            font-size: clamp(2.2rem, 8vw, 3rem);
+            margin-bottom: 6px;
+        }
+        .hiding-spot .label-text {
+            font-size: clamp(0.7rem, 3.5vw, 0.85rem);
+            font-weight: 500;
+            color: #6e3346;
+        }
+        .hiding-spot.revealed {
+            animation: vanishRomantic 0.6s forwards;
+            pointer-events: none;
+        }
+        .hiding-spot.shaking {
+            animation: shakeGentle 0.4s ease-in-out;
+            background: #ffe0e6;
+        }
+
+        @keyframes vanishRomantic {
+            0% { transform: scale(1); opacity: 1; }
+            40% { transform: scale(1.1); background: #ffb7c5; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        @keyframes shakeGentle {
+            0%,100%{ transform: translateX(0); }
+            25%{ transform: translateX(-5px); }
+            75%{ transform: translateX(5px); }
+        }
+
+        /* Floating romantic messages - responsive */
+        .romantic-toast {
+            position: fixed;
+            bottom: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2f1a22ee;
+            backdrop-filter: blur(20px);
+            color: #fff0f2;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: clamp(0.9rem, 4vw, 1.2rem);
+            font-weight: 500;
+            font-family: 'Poppins', sans-serif;
+            z-index: 200;
+            border-left: 6px solid #ff9eb5;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+            max-width: 85vw;
+            text-align: center;
+            line-height: 1.4;
+            pointer-events: none;
+            animation: fadeUp 0.35s ease;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateX(-50%) translateY(18px);}
+            to { opacity: 1; transform: translateX(-50%) translateY(0);}
+        }
+
+        /* Envelope Stage - responsive */
+        #envelope-stage {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 380px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            z-index: 40;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        #envelope-stage.visible {
+            display: flex;
+            opacity: 1;
+        }
+        .envelope-container {
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.2,0.9,0.4,1.2);
+            width: 100%;
+        }
+        .envelope {
+            width: 100%;
+            aspect-ratio: 300 / 200;
+            background: #e25c78;
+            border-radius: 18px;
+            position: relative;
+            box-shadow: 0 25px 35px rgba(0,0,0,0.2);
+        }
+        .flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 50% solid transparent;
+            border-right: 50% solid transparent;
+            border-top: 54% solid #ff8dab;
+            transform-origin: top;
+            transition: transform 0.6s ease 0.3s;
+            z-index: 5;
+        }
+        /* responsive flap using percentage */
+        .envelope .flap {
+            border-left: calc(50% - 1px) solid transparent;
+            border-right: calc(50% - 1px) solid transparent;
+            border-top: 54% solid #ff8dab;
+        }
+        .pocket {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 50% solid transparent;
+            border-right: 50% solid transparent;
+            border-bottom: 100% solid #e25c78;
+            z-index: 2;
+        }
+        .letter-preview {
+            width: 86%;
+            height: 87%;
+            background: #fffaf2;
+            position: absolute;
+            bottom: 7%;
+            left: 7%;
+            border-radius: 12px;
+            z-index: 3;
+            transition: transform 0.7s ease 0.7s;
+            box-shadow: inset 0 0 8px #ffe0c0;
+        }
+        .seal {
+            width: 14%;
+            height: 21%;
+            background: #bc2f4a;
+            border-radius: 50%;
+            position: absolute;
+            top: 41%;
+            left: 43%;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            transition: opacity 0.3s;
+        }
+        .envelope-container.open .flap {
+            transform: rotateX(180deg);
+        }
+        .envelope-container.open .seal {
+            opacity: 0;
+        }
+        .envelope-container.open .letter-preview {
+            transform: translateY(-48%);
+        }
+        .open-btn {
+            margin-top: 1.8rem;
+            background: #fff0f3;
+            border: none;
+            font-size: clamp(1rem, 5vw, 1.2rem);
+            font-weight: 600;
+            padding: 12px 28px;
+            border-radius: 50px;
+            color: #b53b59;
+            cursor: pointer;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.1);
+            transition: 0.2s;
+        }
+        .open-btn:active { transform: scale(0.96);}
+
+        /* Letter Modal - responsive */
+        #letter-view {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.4s;
+            padding: 1rem;
+        }
+        #letter-view.active {
+            display: flex;
+            opacity: 1;
+        }
+        .love-letter {
+            background: #fffef9;
+            width: 90%;
+            max-width: 520px;
+            border-radius: 40px;
+            padding: 2rem 1.8rem;
+            position: relative;
+            transform: scale(0.9);
+            transition: 0.3s;
+            font-family: 'Dancing Script', cursive;
+            box-shadow: 0 30px 45px rgba(0,0,0,0.3);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        #letter-view.active .love-letter {
+            transform: scale(1);
+        }
+        .love-letter h2 {
+            font-size: clamp(1.8rem, 6vw, 2.4rem);
+            color: #bb2e4e;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        .love-letter p {
+            font-size: clamp(1.2rem, 5vw, 1.55rem);
+            line-height: 1.45;
+            margin-bottom: 1rem;
+            color: #3b1e28;
+        }
+        .close-letter-btn {
+            position: absolute;
+            top: 12px;
+            right: 18px;
+            font-size: 1.8rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #b14d69;
+        }
+
+        /* Sparkle animation */
+        .sparkle-glow {
+            position: fixed;
+            pointer-events: none;
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            animation: sparkleFloat 0.8s forwards;
+            z-index: 999;
+        }
+        @keyframes sparkleFloat {
+            0% { opacity: 1; transform: scale(0.2) rotate(0deg);}
+            100% { opacity: 0; transform: scale(1.6) rotate(200deg) translateY(-40px);}
+        }
+        .confetti-heart {
+            position: fixed;
+            font-size: clamp(0.9rem, 4vw, 1.3rem);
+            pointer-events: none;
+            z-index: 999;
+            animation: fallLove 2.5s forwards;
+        }
+        @keyframes fallLove {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+    <!-- Music Toggle Button -->
+    <button class="music-control" id="musicToggleBtn">🔊</button>
+
+    <!-- GAME STAGE -->
+    <div id="game-stage">
+        <div class="instructions">
+            <h1>🌹 Find 3 Treasures 🌹</h1>
+            <p>Touch the things I love most about you...</p>
+            <div class="score-board">💗 <span id="counter">0</span> / 3 discovered 💗</div>
+        </div>
+        <div class="hiding-spots-container" id="gameGrid"></div>
+    </div>
+
+    <!-- ENVELOPE REVEAL -->
+    <div id="envelope-stage">
+        <div class="envelope-container" id="envelope">
+            <div class="envelope">
+                <div class="pocket"></div>
+                <div class="letter-preview"></div>
+                <div class="flap"></div>
+                <div class="seal">❤️</div>
+            </div>
+        </div>
+        <button class="open-btn" id="openEnvelopeBtn">💌 Open the Letter 💌</button>
+    </div>
+
+    <!-- LETTER MODAL -->
+    <div id="letter-view">
+        <div class="love-letter">
+            <button class="close-letter-btn" id="closeLetterBtn">✕</button>
+            <h2>My Dearest Molly (Rayn),</h2>
+            <p>Hi mol, it's been one month since I met you. I made this because I can't give you a letter in real life, so this will do... Corny ba? Pake ko, bala ka dyan kung makornihan ka -,-</p>
+                <p>Anyway, I'm very grateful na pinayagan mo ako manligaw, as in, kasi nagtiwala ka sakin. Pero diba, malayo pa mararating natin kaya excited pa ako sa mangyayari...</p>
+                <p>I just want to tell you na huwag kang mag-alala, hindi kita iiwan. Lagi ko namang sinasabi yun sayo na hindi mangyayari yun, pero naiintindihan ko kung bakit ganyan ang thinking mo. Kaya ang gagawin ko nalang ay ipapakita at ipararamdam ko nalang sayo.</p>
+                <p>Tsaka mol, I promise na hindi ako magsasawa na intindihin ang ugali mo (kahit okay naman ugali mo talaga). Hindi ka po nakakasawang intindihin, kaya hindi po mangyayari yung iniisip mo na baka magsawa ako sa ugali mo. Papakita ko po yun sayo.</p>
+                <p>You don't know how lucky I am since the day nag simula tayo mag-usap. You gave me a reason to live pa po (alam mo namang suicidal ang ate mo). Kaya ngayon, takot na akong mamatay, takot na rin akong mawala ka sa buhay ko (korni talaga -,- pero totoo yan). Kaya gagawin ko lahat para hindi masira o mawala ang kung anong meron tayo.</p>
+                <p>I really want to work this, Rayn, I really do... basta I like you, yun na yon.... asdnfkjasjdkfa hindi ko alam paano i-express yung nararamdaman ko kasi parang walang words kung gaano kalalim yung nararamdaman ko para sayo.</p>
+                <p>I will always be here po sa tabi mo, lagi mo akong kakampi sa lahat, d po ako mawawala here lang ako</p>
+                
+            <p style="text-align: right;">— Pogandang nanliligaw sayo,<br> Kara</p>
+        </div>
+    </div>
+
+    <!-- 
+        =======================================================
+        🎵 MUSIC INTEGRATION SECTION 🎵
+        =======================================================
+        🔽🔽🔽 INSERT YOUR MUSIC FILE BELOW 🔽🔽🔽
+        
+        STEP 1: Place your audio file (e.g., "Fallin - Skusta Clee.mp3") 
+                in the SAME folder as this HTML file.
+        
+        STEP 2: Replace the src path inside the <source> tag below
+                with your exact filename.
+                
+        Example: If your file is "my-love-song.mp3", write:
+        <source src="my-love-song.mp3" type="audio/mpeg">
+        
+        ✅ The music will:
+           - Auto-play when user first taps anywhere (respects browser policies)
+           - Loop seamlessly
+           - Can be toggled on/off with the floating music button (bottom right)
+        
+        ⚠️ Note: Modern browsers require a user gesture before autoplay.
+           The code will automatically start playing on first click/tap.
+    -->
+    <audio id="bg-music" loop preload="auto">
+        <!-- 👇👇👇 REPLACE "YOUR_MUSIC_FILE.mp3" WITH YOUR ACTUAL FILE NAME 👇👇👇 -->
+        <source src="./Mac DeMarco - 20191009 I Like Her.mp3">
+        <!-- If the above file is not found, a soft romantic fallback is not needed but you can add another -->
+        <!-- Make sure the file name matches exactly, including spaces and capitalization -->
+    </audio>
+
+    <!-- Three.js Import for 3D Hearts -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        // Gentle 3D Floating Hearts - calm & romantic (slower, dreamy)
+        const canvas = document.getElementById('bg-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        
+        const scene = new THREE.Scene();
+        scene.background = null;
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 14);
+        
+        // Create heart shape geometry
+        const heartShape = new THREE.Shape();
+        heartShape.moveTo(0, 0.25);
+        heartShape.bezierCurveTo(0, 0.25, 0, 0, 0.2, 0);
+        heartShape.bezierCurveTo(0.5, 0, 0.5, 0.45, 0.5, 0.45);
+        heartShape.bezierCurveTo(0.5, 0.65, 0.3, 0.85, 0, 1.1);
+        heartShape.bezierCurveTo(-0.3, 0.85, -0.5, 0.65, -0.5, 0.45);
+        heartShape.bezierCurveTo(-0.5, 0.45, -0.5, 0, -0.2, 0);
+        heartShape.bezierCurveTo(0, 0, 0, 0.25, 0, 0.25);
+        
+        const extrudeSettings = { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 8 };
+        const heartGeometry = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+        heartGeometry.computeVertexNormals();
+        heartGeometry.center();
+        heartGeometry.scale(0.18, 0.18, 0.18);
+        
+        const heartMaterial = new THREE.MeshStandardMaterial({ color: 0xff6080, emissive: 0x551133, roughness: 0.3, metalness: 0.1 });
+        
+        const heartsGroup = [];
+        const heartCount = 22;
+        for (let i = 0; i < heartCount; i++) {
+            const heart = new THREE.Mesh(heartGeometry, heartMaterial.clone());
+            const scaleVal = 0.5 + Math.random() * 0.45;
+            heart.scale.set(scaleVal, scaleVal, scaleVal);
+            heart.position.x = (Math.random() - 0.5) * 16;
+            heart.position.y = (Math.random() - 0.5) * 10;
+            heart.position.z = (Math.random() - 0.5) * 8 - 4;
+            heart.userData = {
+                speedX: (Math.random() - 0.5) * 0.0018,
+                speedY: (Math.random() - 0.5) * 0.0015,
+                rotSpeed: (Math.random() - 0.5) * 0.003,
+                rangeX: 1.8 + Math.random() * 2.2,
+                rangeY: 1.5 + Math.random() * 2,
+                originX: heart.position.x,
+                originY: heart.position.y,
+                timeOffset: Math.random() * Math.PI * 2
+            };
+            scene.add(heart);
+            heartsGroup.push(heart);
+        }
+        
+        // Particle dust (romantic)
+        const particleCount = 600;
+        const particleGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i*3] = (Math.random() - 0.5) * 26;
+            particlePositions[i*3+1] = (Math.random() - 0.5) * 18;
+            particlePositions[i*3+2] = (Math.random() - 0.5) * 15 - 6;
+        }
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMat = new THREE.PointsMaterial({ color: 0xffaabb, size: 0.05, transparent: true, opacity: 0.35 });
+        const stars = new THREE.Points(particleGeo, particleMat);
+        scene.add(stars);
+        
+        // Lighting
+        const ambient = new THREE.AmbientLight(0x55333a);
+        scene.add(ambient);
+        const mainLight = new THREE.DirectionalLight(0xffccbb, 0.85);
+        mainLight.position.set(2, 3, 4);
+        scene.add(mainLight);
+        const backLight = new THREE.PointLight(0xff88aa, 0.5);
+        backLight.position.set(-1, 1, -3);
+        scene.add(backLight);
+        
+        let time = 0;
+        function animateHearts() {
+            requestAnimationFrame(animateHearts);
+            time += 0.012;
+            heartsGroup.forEach(heart => {
+                const data = heart.userData;
+                const offsetX = Math.sin(time * 0.5 + data.timeOffset) * data.rangeX;
+                const offsetY = Math.cos(time * 0.45 + data.timeOffset) * data.rangeY;
+                heart.position.x = data.originX + offsetX;
+                heart.position.y = data.originY + offsetY;
+                heart.rotation.z += data.rotSpeed;
+                heart.rotation.x = Math.sin(time * 0.35) * 0.15;
+                heart.rotation.y += 0.002;
+            });
+            stars.rotation.y += 0.0002;
+            stars.rotation.x += 0.00015;
+            renderer.render(scene, camera);
+        }
+        animateHearts();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+
+    <script>
+        // ---------- ROMANTIC GAME LOGIC (responsive fully) ----------
+        const romanticItems = [
+            { emoji: "💇‍♀️", label: "hair", message: "I love your hair, it frames your angelic face ✨" },
+            { emoji: "🦷", label: "teeth", message: "Your smile melts me every single time 💕" },
+            { emoji: "💰", label: "cash", message: "I need you, not your money 💖" },
+            { emoji: "👁️", label: "eye", message: "I like your eyes, I can see the two of us(Ngi KOrnik)🌙" },
+            { emoji: "❤️", label: "heart", message: "I love your soul, your kindness, your beautiful heart💗" },
+            { emoji: "👧", label: "RHM", message: "That's you, Rayn — I like everything about you, all of you🌹" },
+            { emoji: "🧠", label: "brain", message: "I like how you think — brilliant, smart, and so unique ✨" },
+            { emoji: "👃", label: "nose", message: "I love your nose, lalo na yung mole mo sa nose mo 🥰" },
+            { emoji: "👂", label: "ear", message: "You always listen with so much care, I adore that 💌" },
+            { emoji: "👄", label: "lips", message: "Words can't explain how sweet your smile💋" }
+        ];
+        
+        const isCorrectMap = { "❤️": true, "👧": true, "🧠": true };
+        const correctMessageMap = {
+            "❤️": "❤️ I love your soul, your kindness, your beautiful heart.",
+            "👧": "👧 That's you, Rayn — I like everything about you, all of you",
+            "🧠": "🧠 I like the way you think, I want to know you more"
+        };
+        
+        let foundCount = 0;
+        let gameFinished = false;
+        
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+        
+        function buildGame() {
+            const container = document.getElementById('gameGrid');
+            container.innerHTML = '';
+            const shuffled = shuffleArray([...romanticItems]);
+            
+            shuffled.forEach(item => {
+                const isCorrect = isCorrectMap[item.emoji] || false;
+                const customMsg = correctMessageMap[item.emoji] || item.message;
+                const card = document.createElement('div');
+                card.className = 'hiding-spot';
+                card.setAttribute('data-correct', isCorrect);
+                card.innerHTML = `
+                    <div class="emoji-big">${item.emoji}</div>
+                    <div class="label-text">${item.label}</div>
+                `;
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (gameFinished) return;
+                    if (card.classList.contains('revealed') || card.classList.contains('shaking')) return;
+                    
+                    if (isCorrect && !card.classList.contains('found')) {
+                        foundCount++;
+                        document.getElementById('counter').innerText = foundCount;
+                        showRomanticMessage(customMsg);
+                        createSparklesFromCard(card);
+                        card.classList.add('revealed', 'found');
+                        if (foundCount === 3) {
+                            gameFinished = true;
+                            setTimeout(() => transitionToEnvelope(), 1200);
+                        }
+                    } else if (!isCorrect) {
+                        showRomanticMessage(item.message + " (not this one, mol ❤️)");
+                        card.classList.add('shaking');
+                        setTimeout(() => card.classList.remove('shaking'), 400);
+                    }
+                });
+                container.appendChild(card);
+            });
+        }
+        
+        function showRomanticMessage(msg) {
+            const oldToast = document.querySelector('.romantic-toast');
+            if (oldToast) oldToast.remove();
+            const toast = document.createElement('div');
+            toast.className = 'romantic-toast';
+            toast.innerText = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2700);
+        }
+        
+        function createSparklesFromCard(el) {
+            const rect = el.getBoundingClientRect();
+            const x = rect.left + rect.width/2;
+            const y = rect.top + rect.height/2;
+            for (let i=0; i<12; i++) {
+                const sp = document.createElement('div');
+                sp.className = 'sparkle-glow';
+                sp.innerText = ['✨','💖','❤️','⭐','🌸','🌹'][Math.floor(Math.random()*6)];
+                sp.style.left = (x + (Math.random()-0.5)*50) + 'px';
+                sp.style.top = (y + (Math.random()-0.5)*50) + 'px';
+                document.body.appendChild(sp);
+                setTimeout(() => sp.remove(), 800);
+            }
+        }
+        
+        function transitionToEnvelope() {
+            const gameDiv = document.getElementById('game-stage');
+            const envelopeDiv = document.getElementById('envelope-stage');
+            gameDiv.classList.add('hidden');
+            setTimeout(() => {
+                gameDiv.style.display = 'none';
+                envelopeDiv.style.display = 'flex';
+                setTimeout(() => envelopeDiv.classList.add('visible'), 50);
+            }, 500);
+        }
+        
+        // Envelope logic
+        let envelopeOpened = false;
+        const envelopeContainer = document.getElementById('envelope');
+        const openBtn = document.getElementById('openEnvelopeBtn');
+        const letterModal = document.getElementById('letter-view');
+        const closeLetter = document.getElementById('closeLetterBtn');
+        
+        function openEnvelopeMagic() {
+            if (envelopeOpened) return;
+            envelopeOpened = true;
+            envelopeContainer.classList.add('open');
+            setTimeout(() => {
+                letterModal.classList.add('active');
+                launchHeartConfetti();
+            }, 1300);
+        }
+        
+        function launchHeartConfetti() {
+            for (let i=0; i<70; i++) {
+                const heartDiv = document.createElement('div');
+                heartDiv.className = 'confetti-heart';
+                heartDiv.innerHTML = ['❤️','💖','🌸','🌹','💗','✨'][Math.floor(Math.random()*6)];
+                heartDiv.style.left = Math.random() * window.innerWidth + 'px';
+                heartDiv.style.fontSize = (12 + Math.random() * 18) + 'px';
+                heartDiv.style.animationDuration = (1.8 + Math.random() * 2) + 's';
+                document.body.appendChild(heartDiv);
+                setTimeout(() => heartDiv.remove(), 3000);
+            }
+        }
+        
+        openBtn.addEventListener('click', openEnvelopeMagic);
+        envelopeContainer.addEventListener('click', openEnvelopeMagic);
+        closeLetter.addEventListener('click', () => letterModal.classList.remove('active'));
+        
+        // ========== MUSIC CONTROLS (with autoplay attempt + toggle) ==========
+        const music = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('musicToggleBtn');
+        music.volume = 0.4;
+        let musicPlaying = false;
+        
+        function startMusic() {
+            music.play().then(() => {
+                musicPlaying = true;
+                musicBtn.innerHTML = "🔊";
+            }).catch(() => {
+                musicPlaying = false;
+                musicBtn.innerHTML = "🔇";
+            });
+        }
+        
+        function toggleMusic() {
+            if (musicPlaying) {
+                music.pause();
+                musicPlaying = false;
+                musicBtn.innerHTML = "🔇";
+            } else {
+                music.play().then(() => {
+                    musicPlaying = true;
+                    musicBtn.innerHTML = "🔊";
+                }).catch(() => {});
+            }
+        }
+        
+        musicBtn.addEventListener('click', toggleMusic);
+        
+        // Auto-play on first user interaction (required by browsers)
+        function firstTouchStartMusic() {
+            startMusic();
+            document.removeEventListener('click', firstTouchStartMusic);
+            document.removeEventListener('touchstart', firstTouchStartMusic);
+        }
+        document.addEventListener('click', firstTouchStartMusic);
+        document.addEventListener('touchstart', firstTouchStartMusic);
+        
+        // Initialize Game
+        buildGame();
+    </script>
+</body>
+</html>
